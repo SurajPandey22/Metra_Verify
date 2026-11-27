@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+
+{% block title %}Certificate {{ certificate.certificate_number }} — MetraVerify{% endblock %}
+
+{% block layout_body %}
+<div class="min-h-screen bg-slate-100 py-8 px-4 print:bg-white print:p-0">
+  <div class="mx-auto mb-5 flex max-w-3xl items-center justify-between no-print">
+    <a href="javascript:history.back()" class="mv-btn-secondary px-4 py-2 text-xs">
+      <i data-lucide="arrow-left" class="h-4 w-4"></i> Back
+    </a>
+    <button type="button" onclick="window.print()" class="mv-btn-primary px-4 py-2 text-xs">
+      <i data-lucide="printer" class="h-4 w-4"></i> Print Certificate
+    </button>
+  </div>
+
+  <div class="mx-auto max-w-3xl rounded-2xl border-2 border-[#172554] bg-white p-8 shadow-lg print:shadow-none">
+    <div class="flex flex-wrap items-start justify-between gap-4 border-b-2 border-slate-200 pb-6">
+      <div class="flex items-center gap-3">
+        <span class="flex h-12 w-12 items-center justify-center rounded-xl bg-[#172554] text-teal-400">
+          <i data-lucide="shield-check" class="h-7 w-7"></i>
+        </span>
+        <div>
+          <p class="text-xs font-bold uppercase tracking-widest text-[#0D9488]">Official Metrology Verification</p>
+          <h1 class="text-2xl font-extrabold text-[#172554]">{{ certificate.issuing_authority }}</h1>
+        </div>
+      </div>
+      <div class="text-right">
+        <p class="text-xs text-slate-500">Certificate Number</p>
+        <p class="font-mono text-lg font-extrabold text-[#172554]">{{ certificate.certificate_number }}</p>
+        <div class="mt-1">
+          {% include "components/status_badge.html" with status=effective_status %}
+        </div>
+      </div>
+    </div>
+
+    <div class="mt-6 grid gap-6 sm:grid-cols-12">
+      <div class="space-y-4 sm:col-span-8">
+        <p class="text-sm leading-relaxed text-slate-700">
+          This certifies that the measuring instrument identified below has undergone legal metrology inspection and calibration verification under the supervision of <strong>MetraVerify</strong>.
+        </p>
+
+        <dl class="grid grid-cols-1 gap-4 rounded-xl border border-slate-200 bg-slate-50 p-4 sm:grid-cols-2 text-sm">
+          <div>
+            <dt class="text-xs text-slate-500">Instrument Name</dt>
+            <dd class="font-bold text-slate-900">{{ certificate.instrument.name }}</dd>
+          </div>
+          <div>
+            <dt class="text-xs text-slate-500">Serial Number</dt>
+            <dd class="font-mono font-bold text-slate-900">{{ certificate.instrument.serial_number }}</dd>
+          </div>
+          <div>
+            <dt class="text-xs text-slate-500">Category</dt>
+            <dd class="font-medium text-slate-800">{{ certificate.instrument.category.name }}</dd>
+          </div>
+          <div>
+            <dt class="text-xs text-slate-500">Manufacturer / Model</dt>
+            <dd class="font-medium text-slate-800">{{ certificate.instrument.manufacturer }} {{ certificate.instrument.model_number }}</dd>
+          </div>
+          <div>
+            <dt class="text-xs text-slate-500">Capacity / Accuracy</dt>
+            <dd class="font-medium text-slate-800">{{ certificate.instrument.capacity_range }} ({{ certificate.instrument.accuracy_class }})</dd>
+          </div>
+          <div>
+            <dt class="text-xs text-slate-500">Registered Owner</dt>
+            <dd class="font-medium text-slate-800">{{ certificate.instrument.owner.organization_name|default:certificate.instrument.owner.display_name }}</dd>
+          </div>
+          <div>
+            <dt class="text-xs text-slate-500">Date of Issue</dt>
+            <dd class="font-bold text-slate-900">{{ certificate.issue_date|date:"F d, Y" }}</dd>
+          </div>
+          <div>
+            <dt class="text-xs text-slate-500">Valid Until</dt>
+            <dd class="font-bold text-slate-900">{{ certificate.expiry_date|date:"F d, Y" }}</dd>
+          </div>
+        </dl>
+      </div>
+
+      <div class="flex flex-col items-center justify-center rounded-xl border border-slate-200 bg-slate-50 p-4 sm:col-span-4">
+        <div class="rounded-lg bg-white p-2 shadow-xs">
+          {{ qr_svg|safe }}
+        </div>
+        <p class="mt-3 text-center text-[11px] font-semibold text-slate-700">Scan to Verify Live</p>
+        <p class="mt-1 break-all text-center font-mono text-[10px] text-slate-500">{{ certificate.verification_hash }}</p>
+      </div>
+    </div>
+
+    <div class="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-slate-200 pt-5 text-xs text-slate-500">
+      <div>
+        <p class="font-semibold text-slate-700">Issued By: {{ certificate.issued_by.display_name|default:"MetraVerify Authority" }}</p>
+        <p>Application Ref: {{ certificate.application.application_number }}</p>
+      </div>
+      <div class="text-right">
+        <p>Verify online at</p>
+        <p class="font-mono text-slate-700">{{ verify_url }}</p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

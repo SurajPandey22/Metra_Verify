@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+
+{% block layout_body %}
+<div class="flex min-h-screen flex-col">
+  {% include "components/navbar.html" with portal_mode=False %}
+  <main class="flex-1">
+    {% block content %}{% endblock %}
+  </main>
+  {% include "components/footer.html" %}
+</div>
+{% endblock %}

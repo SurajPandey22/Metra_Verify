@@ -1,0 +1,88 @@
+{% extends "layouts/applicant_base.html" %}
+
+{% block title %}My Instruments — MetraVerify{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+  <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+    <div>
+      <h2 class="text-xl font-bold text-slate-900">My Registered Instruments</h2>
+      <p class="text-sm text-slate-500">Devices registered under your organization for legal metrology verification.</p>
+    </div>
+    <a href="{% url 'verification:applicant_instrument_register' %}" class="mv-btn-primary">
+      <i data-lucide="plus-circle" class="h-4 w-4"></i> Register Instrument
+    </a>
+  </div>
+
+  <div class="mv-card overflow-hidden">
+    <form method="get" class="flex flex-col gap-3 border-b border-slate-200 bg-slate-50/70 p-4 sm:flex-row sm:items-center">
+      <div class="relative flex-1">
+        <i data-lucide="search" class="pointer-events-none absolute top-3 left-3.5 h-4 w-4 text-slate-400"></i>
+        <input type="text" name="q" value="{{ q }}" placeholder="Search by name, serial number, manufacturer, or location..." class="mv-input pl-10" />
+      </div>
+      <select name="category" class="mv-select sm:w-56">
+        <option value="">All Categories</option>
+        {% for cat in categories %}
+          <option value="{{ cat.pk }}" {% if category_id == cat.pk|stringformat:"s" %}selected{% endif %}>{{ cat.name }}</option>
+        {% endfor %}
+      </select>
+      <button type="submit" class="mv-btn-primary px-4 py-2.5">Filter</button>
+    </form>
+
+    <div class="overflow-x-auto">
+      <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
+        <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500">
+          <tr>
+            <th class="px-5 py-3">Instrument</th>
+            <th class="px-5 py-3">Serial #</th>
+            <th class="px-5 py-3">Category</th>
+            <th class="px-5 py-3">Capacity / Class</th>
+            <th class="px-5 py-3">Location</th>
+            <th class="px-5 py-3">Status</th>
+            <th class="px-5 py-3 text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100 bg-white">
+          {% for inst in page_obj %}
+            <tr class="hover:bg-slate-50/70">
+              <td class="px-5 py-3.5">
+                <p class="font-semibold text-slate-900">{{ inst.name }}</p>
+                <p class="text-xs text-slate-500">{{ inst.manufacturer }} {{ inst.model_number }}</p>
+              </td>
+              <td class="whitespace-nowrap px-5 py-3.5 font-mono text-xs font-semibold text-[#172554]">{{ inst.serial_number }}</td>
+              <td class="whitespace-nowrap px-5 py-3.5 text-xs text-slate-700">{{ inst.category.name }}</td>
+              <td class="px-5 py-3.5 text-xs text-slate-600">{{ inst.capacity_range }} &middot; {{ inst.accuracy_class }}</td>
+              <td class="px-5 py-3.5 text-xs text-slate-600">{{ inst.location }}</td>
+              <td class="whitespace-nowrap px-5 py-3.5">
+                {% if inst.is_active %}
+                  {% include "components/status_badge.html" with status="ACTIVE" label="Active" %}
+                {% else %}
+                  {% include "components/status_badge.html" with status="INACTIVE" label="Archived" %}
+                {% endif %}
+              </td>
+              <td class="whitespace-nowrap px-5 py-3.5 text-right">
+                <div class="relative inline-block text-left">
+                  <button type="button" data-dropdown-toggle="inst-menu-{{ inst.pk }}" class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+                    Actions <i data-lucide="chevron-down" class="h-3.5 w-3.5"></i>
+                  </button>
+                  <div id="inst-menu-{{ inst.pk }}" data-dropdown-menu class="hidden absolute right-0 z-20 mt-1 w-48 rounded-xl border border-slate-200 bg-white py-1 shadow-lg">
+                    <a href="{% url 'verification:applicant_application_create' %}?instrument={{ inst.pk }}" class="block px-3.5 py-2 text-xs font-semibold text-[#0D9488] hover:bg-teal-50">Apply for Verification</a>
+                    <a href="{% url 'verification:applicant_instrument_edit' inst.pk %}" class="block px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50">Edit Details</a>
+                    <form method="post" action="{% url 'verification:applicant_instrument_delete' inst.pk %}" data-confirm="Remove or archive instrument '{{ inst.name }}'?">
+                      {% csrf_token %}
+                      <button type="submit" class="block w-full px-3.5 py-2 text-left text-xs font-medium text-rose-600 hover:bg-rose-50">Remove / Archive</button>
+                    </form>
+                  </div>
+                </div>
+              </td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="7" class="px-5 py-10 text-center text-sm text-slate-500">You have not registered any instruments yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% include "components/pagination.html" with page_obj=page_obj %}
+  </div>
+</div>
+{% endblock %}

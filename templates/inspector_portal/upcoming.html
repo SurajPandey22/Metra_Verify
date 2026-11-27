@@ -1,0 +1,39 @@
+{% extends "layouts/inspector_base.html" %}
+
+{% block title %}Upcoming Inspections — MetraVerify{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+  <div>
+    <h2 class="text-xl font-bold text-slate-900">Upcoming Inspections</h2>
+    <p class="text-sm text-slate-500">Scheduled field calibration visits ordered by date.</p>
+  </div>
+
+  <div class="grid gap-4 md:grid-cols-2">
+    {% for app in upcoming_apps %}
+      <div class="mv-card p-6">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <span class="font-mono text-xs font-bold text-[#2563EB]">{{ app.application_number }}</span>
+            <h3 class="mt-1 text-base font-bold text-slate-900">{{ app.instrument.name }}</h3>
+            <p class="text-xs text-slate-500">{{ app.applicant.organization_name|default:app.applicant.display_name }}</p>
+          </div>
+          {% include "components/status_badge.html" with status=app.status label=app.get_status_display %}
+        </div>
+        <div class="mt-4 space-y-1.5 rounded-xl bg-slate-50 p-3.5 text-xs text-slate-700">
+          <p><strong>Date:</strong> {{ app.scheduled_date|date:"M d, Y" }} {% if app.scheduled_time %}at {{ app.scheduled_time|time:"H:i" }}{% endif %}</p>
+          <p><strong>Location:</strong> {{ app.instrument.location }}</p>
+          <p><strong>Category:</strong> {{ app.instrument.category.name }} ({{ app.instrument.capacity_range }})</p>
+        </div>
+        <div class="mt-4 flex justify-end">
+          <a href="{% url 'verification:inspector_conduct' app.pk %}" class="mv-btn-accent px-4 py-2 text-xs">Open Inspection Form</a>
+        </div>
+      </div>
+    {% empty %}
+      <div class="mv-card col-span-full p-10 text-center text-sm text-slate-500">
+        No upcoming inspections scheduled.
+      </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

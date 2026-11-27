@@ -1,0 +1,49 @@
+{% extends "layouts/inspector_base.html" %}
+
+{% block title %}Inspector Profile — MetraVerify{% endblock %}
+
+{% block content %}
+<div class="mx-auto max-w-4xl space-y-6">
+  <div>
+    <h2 class="text-xl font-bold text-slate-900">Inspector Profile &amp; Credentials</h2>
+    <p class="text-sm text-slate-500">Manage your badge details, assigned jurisdiction, and account password.</p>
+  </div>
+
+  <div class="grid gap-6 lg:grid-cols-12">
+    <div class="mv-card p-6 lg:col-span-7">
+      <h3 class="text-base font-bold text-slate-900">Inspector Details</h3>
+      <form method="post" class="mt-4 space-y-4" novalidate>
+        {% csrf_token %}
+        <input type="hidden" name="form_type" value="profile" />
+        <div class="grid gap-4 sm:grid-cols-2">
+          <div><label class="mv-label">First Name</label>{{ profile_form.first_name }}</div>
+          <div><label class="mv-label">Last Name</label>{{ profile_form.last_name }}</div>
+        </div>
+        <div><label class="mv-label">Email</label>{{ profile_form.email }}</div>
+        <div class="grid gap-4 sm:grid-cols-2">
+          <div><label class="mv-label">Badge ID</label>{{ profile_form.license_or_badge_id }}</div>
+          <div><label class="mv-label">Jurisdiction</label>{{ profile_form.jurisdiction }}</div>
+        </div>
+        <div><label class="mv-label">Phone</label>{{ profile_form.phone }}</div>
+        <button type="submit" class="mv-btn-primary">Save Profile</button>
+      </form>
+    </div>
+
+    <div class="mv-card p-6 lg:col-span-5">
+      <h3 class="text-base font-bold text-slate-900">Change Password</h3>
+      <form method="post" class="mt-4 space-y-4" novalidate>
+        {% csrf_token %}
+        <input type="hidden" name="form_type" value="password" />
+        {% for field in password_form %}
+          <div>
+            <label for="{{ field.id_for_label }}" class="mv-label">{{ field.label }}</label>
+            {{ field }}
+            {% if field.errors %}<p class="mt-1 text-xs text-rose-600">{{ field.errors|striptags }}</p>{% endif %}
+          </div>
+        {% endfor %}
+        <button type="submit" class="mv-btn-secondary w-full">Update Password</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

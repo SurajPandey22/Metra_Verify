@@ -1,0 +1,149 @@
+{% extends "layouts/applicant_base.html" %}
+
+{% block title %}Applicant Overview — MetraVerify{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+  <!-- Welcome Banner -->
+  <div class="flex flex-col justify-between gap-4 rounded-2xl bg-[#172554] p-6 text-white shadow-sm sm:flex-row sm:items-center">
+    <div>
+      <p class="text-xs font-semibold uppercase tracking-widest text-teal-300">{{ request.user.organization_name|default:"Applicant Organization" }}</p>
+      <h2 class="mt-1 text-2xl font-bold">Welcome, {{ request.user.display_name }}</h2>
+      <p class="mt-1 text-sm text-blue-100">Manage your registered measuring instruments, submit verification requests, and download active QR certificates.</p>
+    </div>
+    <div class="flex flex-wrap gap-2.5">
+      <a href="{% url 'verification:applicant_instrument_register' %}" class="inline-flex items-center gap-2 rounded-xl bg-white/10 px-4 py-2.5 text-xs font-semibold text-white hover:bg-white/20">
+        <i data-lucide="plus-circle" class="h-4 w-4"></i> Register Instrument
+      </a>
+      <a href="{% url 'verification:applicant_application_create' %}" class="inline-flex items-center gap-2 rounded-xl bg-[#0D9488] px-4 py-2.5 text-xs font-semibold text-white hover:bg-teal-600">
+        <i data-lucide="file-plus-2" class="h-4 w-4"></i> New Application
+      </a>
+    </div>
+  </div>
+
+  <!-- 4 Stat Cards -->
+  <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    {% include "components/stat_card.html" with title="Registered Instruments" value=stats.registered_instruments icon="scale" tone="navy" subtitle="Active devices in registry" %}
+    {% include "components/stat_card.html" with title="Pending Applications" value=stats.pending_applications icon="clock" tone="amber" subtitle="In review or scheduled" %}
+    {% include "components/stat_card.html" with title="Approved Applications" value=stats.approved_applications icon="check-circle-2" tone="blue" subtitle="Completed successfully" %}
+    {% include "components/stat_card.html" with title="Issued Certificates" value=stats.issued_certificates icon="award" tone="teal" subtitle="Digital QR certificates" %}
+  </div>
+
+  <!-- Application Progress Timeline + Recent Application History -->
+  <div class="grid gap-6 lg:grid-cols-12">
+    <!-- Application Progress Timeline -->
+    <div class="mv-card p-6 lg:col-span-5">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold text-slate-900">Application Progress Timeline</h3>
+          <p class="text-xs text-slate-500">Live workflow tracker for your latest submission</p>
+        </div>
+        {% if active_application %}
+          <span class="font-mono text-xs font-bold text-[#172554]">{{ active_application.application_number }}</span>
+        {% endif %}
+      </div>
+
+      {% if active_application %}
+        <div class="mt-4 rounded-xl border border-slate-100 bg-slate-50 p-3.5">
+          <p class="text-xs font-semibold text-slate-900">{{ active_application.instrument.name }}</p>
+          <p class="text-[11px] text-slate-500">{{ active_application.get_application_type_display }} &middot; {{ active_application.instrument.serial_number }}</p>
+        </div>
+
+        <ol class="mt-5 space-y-4">
+          {% with step=active_application.progress_step %}
+            <li class="flex items-start gap-3">
+              <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full {% if step >= 1 %}bg-teal-600 text-white{% else %}bg-slate-200 text-slate-500{% endif %} text-xs font-bold">1</span>
+              <div>
+                <p class="text-xs font-bold text-slate-900">Application Submitted</p>
+                <p class="text-[11px] text-slate-500">{{ active_application.created_at|date:"M d, Y" }}</p>
+              </div>
+            </li>
+            <li class="flex items-start gap-3">
+              <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full {% if step >= 2 %}bg-teal-600 text-white{% else %}bg-slate-200 text-slate-500{% endif %} text-xs font-bold">2</span>
+              <div>
+                <p class="text-xs font-bold text-slate-900">Authority Review</p>
+                <p class="text-[11px] text-slate-500">{% if step >= 2 %}Reviewed by authority administrator{% else %}Pending initial triage{% endif %}</p>
+              </div>
+            </li>
+            <li class="flex items-start gap-3">
+              <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full {% if step >= 3 %}bg-teal-600 text-white{% else %}bg-slate-200 text-slate-500{% endif %} text-xs font-bold">3</span>
+              <div>
+                <p class="text-xs font-bold text-slate-900">Inspector Scheduled</p>
+                <p class="text-[11px] text-slate-500">
+                  {% if active_application.assigned_inspector %}
+                    {{ active_application.assigned_inspector.display_name }} &middot; {{ active_application.scheduled_date|date:"M d, Y" }}
+                  {% else %}
+                    Awaiting inspector dispatch
+                  {% endif %}
+                </p>
+              </div>
+            </li>
+            <li class="flex items-start gap-3">
+              <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full {% if active_application.status == 'APPROVED' %}bg-emerald-600 text-white{% elif active_application.status == 'REJECTED' %}bg-rose-600 text-white{% else %}bg-slate-200 text-slate-500{% endif %} text-xs font-bold">4</span>
+              <div>
+                <p class="text-xs font-bold text-slate-900">Final Decision &amp; Certificate</p>
+                <p class="text-[11px] text-slate-500">{{ active_application.get_status_display }}</p>
+              </div>
+            </li>
+          {% endwith %}
+        </ol>
+
+        <div class="mt-5 border-t border-slate-100 pt-4">
+          <a href="{% url 'verification:applicant_application_detail' active_application.pk %}" class="text-xs font-semibold text-[#2563EB] hover:underline">
+            View full application details &rarr;
+          </a>
+        </div>
+      {% else %}
+        <div class="mt-6 rounded-xl border border-dashed border-slate-200 p-6 text-center">
+          <p class="text-xs text-slate-500">No verification applications submitted yet.</p>
+          <a href="{% url 'verification:applicant_application_create' %}" class="mv-btn-primary mt-3 px-4 py-2 text-xs">Submit First Application</a>
+        </div>
+      {% endif %}
+    </div>
+
+    <!-- Recent Application History -->
+    <div class="mv-card overflow-hidden lg:col-span-7">
+      <div class="flex items-center justify-between border-b border-slate-100 px-6 py-4">
+        <div>
+          <h3 class="text-base font-bold text-slate-900">Recent Application History</h3>
+          <p class="text-xs text-slate-500">Your latest verification requests</p>
+        </div>
+        <a href="{% url 'verification:applicant_applications' %}" class="text-xs font-semibold text-[#2563EB] hover:underline">All applications &rarr;</a>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
+          <thead class="bg-slate-50 text-xs font-semibold uppercase text-slate-500">
+            <tr>
+              <th class="px-5 py-3">App #</th>
+              <th class="px-5 py-3">Instrument</th>
+              <th class="px-5 py-3">Scheduled</th>
+              <th class="px-5 py-3">Status</th>
+              <th class="px-5 py-3 text-right">Action</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100 bg-white">
+            {% for app in recent_applications %}
+              <tr class="hover:bg-slate-50/70">
+                <td class="whitespace-nowrap px-5 py-3.5 font-mono text-xs font-bold text-[#172554]">{{ app.application_number }}</td>
+                <td class="px-5 py-3.5">
+                  <p class="text-xs font-semibold text-slate-900">{{ app.instrument.name }}</p>
+                  <p class="text-[11px] text-slate-500">{{ app.get_application_type_display }}</p>
+                </td>
+                <td class="whitespace-nowrap px-5 py-3.5 text-xs text-slate-600">{{ app.scheduled_date|date:"M d, Y"|default:"Pending" }}</td>
+                <td class="whitespace-nowrap px-5 py-3.5">
+                  {% include "components/status_badge.html" with status=app.status label=app.get_status_display %}
+                </td>
+                <td class="whitespace-nowrap px-5 py-3.5 text-right">
+                  <a href="{% url 'verification:applicant_application_detail' app.pk %}" class="rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">View</a>
+                </td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="5" class="px-5 py-8 text-center text-xs text-slate-500">No application history found.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

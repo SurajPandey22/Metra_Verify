@@ -1,0 +1,6 @@
+"""WSGI config for MetraVerify."""
+import os
+from django.core.wsgi import get_wsgi_application
+
+os.environ.setdefault("DJANGO_SETTINGS_MODULE", "metraverify.settings")
+application = get_wsgi_application()

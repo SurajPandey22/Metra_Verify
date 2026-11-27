@@ -1,0 +1,76 @@
+{% extends "layouts/admin_base.html" %}
+
+{% block title %}Applicants — MetraVerify Admin{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+  <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+    <div>
+      <h2 class="text-xl font-bold text-slate-900">Registered Applicants</h2>
+      <p class="text-sm text-slate-500">Organizations and facility operators submitting instruments for verification.</p>
+    </div>
+  </div>
+
+  <div class="mv-card overflow-hidden">
+    <!-- Filter Bar -->
+    <form method="get" class="flex flex-col gap-3 border-b border-slate-200 bg-slate-50/70 p-4 sm:flex-row sm:items-center">
+      <div class="relative flex-1">
+        <i data-lucide="search" class="pointer-events-none absolute top-3 left-3.5 h-4 w-4 text-slate-400"></i>
+        <input type="text" name="q" value="{{ q }}" placeholder="Search by organization, contact name, or email..." class="mv-input pl-10" />
+      </div>
+      <select name="status" class="mv-select sm:w-44">
+        <option value="">All Account States</option>
+        <option value="active" {% if status_filter == 'active' %}selected{% endif %}>Active</option>
+        <option value="inactive" {% if status_filter == 'inactive' %}selected{% endif %}>Inactive</option>
+      </select>
+      <button type="submit" class="mv-btn-primary px-4 py-2.5">Filter</button>
+    </form>
+
+    <div class="overflow-x-auto">
+      <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
+        <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500">
+          <tr>
+            <th class="px-5 py-3">Organization / Contact</th>
+            <th class="px-5 py-3">Registration ID</th>
+            <th class="px-5 py-3">Instruments</th>
+            <th class="px-5 py-3">Applications</th>
+            <th class="px-5 py-3">Status</th>
+            <th class="px-5 py-3 text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100 bg-white">
+          {% for user in page_obj %}
+            <tr class="hover:bg-slate-50/70">
+              <td class="px-5 py-3.5">
+                <p class="font-semibold text-slate-900">{{ user.organization_name|default:user.display_name }}</p>
+                <p class="text-xs text-slate-500">{{ user.display_name }} &middot; {{ user.email }}</p>
+              </td>
+              <td class="whitespace-nowrap px-5 py-3.5 font-mono text-xs text-slate-700">{{ user.license_or_badge_id|default:"—" }}</td>
+              <td class="whitespace-nowrap px-5 py-3.5 font-semibold text-slate-800">{{ user.instrument_count }}</td>
+              <td class="whitespace-nowrap px-5 py-3.5 font-semibold text-slate-800">{{ user.application_count }}</td>
+              <td class="whitespace-nowrap px-5 py-3.5">
+                {% if user.is_active %}
+                  {% include "components/status_badge.html" with status="ACTIVE" label="Active" %}
+                {% else %}
+                  {% include "components/status_badge.html" with status="INACTIVE" label="Inactive" %}
+                {% endif %}
+              </td>
+              <td class="whitespace-nowrap px-5 py-3.5 text-right">
+                <form method="post" action="{% url 'verification:admin_toggle_user' user.pk %}" data-confirm="Are you sure you want to change account status for {{ user.username }}?" class="inline">
+                  {% csrf_token %}
+                  <button type="submit" class="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100">
+                    {% if user.is_active %}Deactivate{% else %}Activate{% endif %}
+                  </button>
+                </form>
+              </td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="6" class="px-5 py-10 text-center text-sm text-slate-500">No applicants matched your filter criteria.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% include "components/pagination.html" with page_obj=page_obj %}
+  </div>
+</div>
+{% endblock %}

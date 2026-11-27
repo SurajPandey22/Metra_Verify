@@ -1,0 +1,105 @@
+{% extends "layouts/admin_base.html" %}
+
+{% block title %}Certificates — MetraVerify Admin{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+  <div>
+    <h2 class="text-xl font-bold text-slate-900">Issued Certificates</h2>
+    <p class="text-sm text-slate-500">Manage official digital verification certificates, QR codes, and revocations.</p>
+  </div>
+
+  <div class="mv-card overflow-hidden">
+    <form method="get" class="flex flex-col gap-3 border-b border-slate-200 bg-slate-50/70 p-4 sm:flex-row sm:items-center">
+      <div class="relative flex-1">
+        <i data-lucide="search" class="pointer-events-none absolute top-3 left-3.5 h-4 w-4 text-slate-400"></i>
+        <input type="text" name="q" value="{{ q }}" placeholder="Search certificate #, instrument, serial #, or owner..." class="mv-input pl-10" />
+      </div>
+      <select name="status" class="mv-select sm:w-48">
+        <option value="">All Statuses</option>
+        {% for code, label in status_choices %}
+          <option value="{{ code }}" {% if status_filter == code %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+      <button type="submit" class="mv-btn-primary px-4 py-2.5">Filter</button>
+    </form>
+
+    <div class="overflow-x-auto">
+      <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
+        <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500">
+          <tr>
+            <th class="px-5 py-3">Certificate #</th>
+            <th class="px-5 py-3">Instrument</th>
+            <th class="px-5 py-3">Owner</th>
+            <th class="px-5 py-3">Issued</th>
+            <th class="px-5 py-3">Expires</th>
+            <th class="px-5 py-3">Status</th>
+            <th class="px-5 py-3 text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100 bg-white">
+          {% for cert in page_obj %}
+            <tr class="hover:bg-slate-50/70">
+              <td class="whitespace-nowrap px-5 py-3.5 font-mono text-xs font-bold text-[#172554]">{{ cert.certificate_number }}</td>
+              <td class="px-5 py-3.5">
+                <p class="text-xs font-semibold text-slate-900">{{ cert.instrument.name }}</p>
+                <p class="text-[11px] font-mono text-slate-500">{{ cert.instrument.serial_number }}</p>
+              </td>
+              <td class="px-5 py-3.5 text-xs text-slate-700">{{ cert.instrument.owner.organization_name|default:cert.instrument.owner.display_name }}</td>
+              <td class="whitespace-nowrap px-5 py-3.5 text-xs text-slate-600">{{ cert.issue_date|date:"M d, Y" }}</td>
+              <td class="whitespace-nowrap px-5 py-3.5 text-xs text-slate-600">{{ cert.expiry_date|date:"M d, Y" }}</td>
+              <td class="whitespace-nowrap px-5 py-3.5">
+                {% include "components/status_badge.html" with status=cert.effective_status %}
+              </td>
+              <td class="whitespace-nowrap px-5 py-3.5 text-right">
+                <div class="relative inline-block text-left">
+                  <button type="button" data-dropdown-toggle="cert-menu-{{ cert.pk }}" class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+                    Actions <i data-lucide="chevron-down" class="h-3.5 w-3.5"></i>
+                  </button>
+                  <div id="cert-menu-{{ cert.pk }}" data-dropdown-menu class="hidden absolute right-0 z-20 mt-1 w-44 rounded-xl border border-slate-200 bg-white py-1 shadow-lg">
+                    <a href="{% url 'verification:verify_detail' cert.certificate_number %}" class="block px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50">Public Verification</a>
+                    <a href="{% url 'verification:certificate_print' cert.certificate_number %}" class="block px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50">Print / QR Sheet</a>
+                    {% if cert.effective_status != 'REVOKED' %}
+                      <button type="button"
+                              data-modal-open="mv-revoke-modal"
+                              data-modal-action="{% url 'verification:admin_revoke_certificate' cert.pk %}"
+                              data-modal-label="{{ cert.certificate_number }}"
+                              class="block w-full px-3.5 py-2 text-left text-xs font-semibold text-rose-600 hover:bg-rose-50">
+                        Revoke Certificate
+                      </button>
+                    {% endif %}
+                  </div>
+                </div>
+              </td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="7" class="px-5 py-10 text-center text-sm text-slate-500">No certificates found.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% include "components/pagination.html" with page_obj=page_obj %}
+  </div>
+</div>
+
+<!-- Revoke Certificate Modal -->
+<div id="mv-revoke-modal" data-modal class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs">
+  <div class="w-full max-w-md overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
+    <div class="flex items-center justify-between border-b border-slate-100 px-6 py-4">
+      <h3 class="text-base font-bold text-slate-900">Revoke Certificate <span data-modal-target-label class="font-mono text-rose-600"></span></h3>
+      <button type="button" data-modal-close class="rounded-lg p-1 text-slate-400 hover:bg-slate-100"><i data-lucide="x" class="h-4 w-4"></i></button>
+    </div>
+    <form method="post" data-dynamic-action class="space-y-4 p-6">
+      {% csrf_token %}
+      <div>
+        <label for="{{ revoke_form.revocation_reason.id_for_label }}" class="mv-label">Revocation Reason <span class="text-rose-600">*</span></label>
+        {{ revoke_form.revocation_reason }}
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" data-modal-close class="mv-btn-secondary">Cancel</button>
+        <button type="submit" class="rounded-xl bg-rose-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-rose-700">Confirm Revocation</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

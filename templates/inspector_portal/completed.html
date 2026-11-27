@@ -1,0 +1,67 @@
+{% extends "layouts/inspector_base.html" %}
+
+{% block title %}Completed Inspections — MetraVerify{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+  <div>
+    <h2 class="text-xl font-bold text-slate-900">Completed Inspections</h2>
+    <p class="text-sm text-slate-500">Historical archive of field metrology inspections you have completed.</p>
+  </div>
+
+  <div class="mv-card overflow-hidden">
+    <form method="get" class="flex flex-col gap-3 border-b border-slate-200 bg-slate-50/70 p-4 sm:flex-row sm:items-center">
+      <div class="relative flex-1">
+        <i data-lucide="search" class="pointer-events-none absolute top-3 left-3.5 h-4 w-4 text-slate-400"></i>
+        <input type="text" name="q" value="{{ q }}" placeholder="Search application #, instrument, or serial #..." class="mv-input pl-10" />
+      </div>
+      <select name="result" class="mv-select sm:w-52">
+        <option value="">All Results</option>
+        {% for code, label in result_choices %}
+          <option value="{{ code }}" {% if result_filter == code %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+      <button type="submit" class="mv-btn-primary px-4 py-2.5">Filter</button>
+    </form>
+
+    <div class="overflow-x-auto">
+      <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
+        <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500">
+          <tr>
+            <th class="px-5 py-3">App #</th>
+            <th class="px-5 py-3">Instrument</th>
+            <th class="px-5 py-3">Organization</th>
+            <th class="px-5 py-3">Measurements</th>
+            <th class="px-5 py-3">Result</th>
+            <th class="px-5 py-3">Completed</th>
+            <th class="px-5 py-3 text-right">Action</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100 bg-white">
+          {% for insp in page_obj %}
+            <tr class="hover:bg-slate-50/70">
+              <td class="whitespace-nowrap px-5 py-3.5 font-mono text-xs font-bold text-[#172554]">{{ insp.application.application_number }}</td>
+              <td class="px-5 py-3.5">
+                <p class="text-xs font-semibold text-slate-900">{{ insp.application.instrument.name }}</p>
+                <p class="text-[11px] font-mono text-slate-500">{{ insp.application.instrument.serial_number }}</p>
+              </td>
+              <td class="px-5 py-3.5 text-xs text-slate-700">{{ insp.application.applicant.organization_name|default:insp.application.applicant.display_name }}</td>
+              <td class="whitespace-nowrap px-5 py-3.5 text-xs text-slate-600">{{ insp.measurements.count }} test points</td>
+              <td class="whitespace-nowrap px-5 py-3.5">
+                {% include "components/status_badge.html" with status=insp.overall_result label=insp.get_overall_result_display %}
+              </td>
+              <td class="whitespace-nowrap px-5 py-3.5 text-xs text-slate-500">{{ insp.completed_at|date:"M d, Y" }}</td>
+              <td class="whitespace-nowrap px-5 py-3.5 text-right">
+                <a href="{% url 'verification:inspector_conduct' insp.application.pk %}" class="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100">View / Update</a>
+              </td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="7" class="px-5 py-10 text-center text-sm text-slate-500">No completed inspections found.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% include "components/pagination.html" with page_obj=page_obj %}
+  </div>
+</div>
+{% endblock %}

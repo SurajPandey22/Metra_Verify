@@ -1,0 +1,252 @@
+{% extends "layouts/public_base.html" %}
+
+{% block title %}MetraVerify — Digital Verification. Trusted Measurements.{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="relative overflow-hidden border-b border-slate-200/80 bg-white">
+  <div class="mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-20 lg:px-8 lg:py-24">
+    <div class="grid items-center gap-12 lg:grid-cols-12">
+      <div class="lg:col-span-6">
+        <div class="inline-flex items-center gap-2 rounded-full border border-teal-200 bg-teal-50 px-3.5 py-1 text-xs font-semibold text-[#0D9488]">
+          <span class="h-1.5 w-1.5 rounded-full bg-[#0D9488]"></span>
+          National Digital Metrology &amp; Verification Registry
+        </div>
+        <h1 class="mt-5 text-4xl font-extrabold tracking-tight text-[#172554] sm:text-5xl lg:leading-[1.12]">
+          Digital Verification. Trusted Measurements.
+        </h1>
+        <p class="mt-5 max-w-xl text-base leading-relaxed text-slate-600 sm:text-lg">
+          MetraVerify modernizes legal metrology inspection, calibration tracking, and tamper-evident digital certification for regulated weighing scales, fuel dispensers, flow meters, and industrial gauges.
+        </p>
+
+        <div class="mt-8 flex flex-wrap items-center gap-3.5">
+          <a href="{% url 'accounts:register' %}" class="mv-btn-primary px-6 py-3 text-sm">
+            Get Started
+            <i data-lucide="arrow-right" class="h-4 w-4"></i>
+          </a>
+          <a href="{% url 'verification:verify' %}" class="mv-btn-accent px-6 py-3 text-sm">
+            <i data-lucide="qr-code" class="h-4 w-4"></i>
+            Verify Certificate
+          </a>
+        </div>
+
+        <dl class="mt-10 grid grid-cols-3 gap-4 border-t border-slate-200 pt-7">
+          <div>
+            <dt class="text-xs font-medium text-slate-500">Registered Instruments</dt>
+            <dd class="mt-1 text-2xl font-bold text-[#172554]">{{ stats.instruments_registered }}</dd>
+          </div>
+          <div>
+            <dt class="text-xs font-medium text-slate-500">Certificates Issued</dt>
+            <dd class="mt-1 text-2xl font-bold text-[#172554]">{{ stats.certificates_issued }}</dd>
+          </div>
+          <div>
+            <dt class="text-xs font-medium text-slate-500">Active Inspectors</dt>
+            <dd class="mt-1 text-2xl font-bold text-[#0D9488]">{{ stats.certified_inspectors }}</dd>
+          </div>
+        </dl>
+      </div>
+
+      <!-- Visual Representation: Weighing Scale + Certificate + Live QR Code -->
+      <div class="lg:col-span-6">
+        <div class="relative rounded-2xl border border-slate-200 bg-slate-50 p-5 shadow-sm sm:p-7">
+          <div class="grid gap-5 sm:grid-cols-12">
+            <!-- Digital Weighing Scale Illustration -->
+            <div class="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 sm:col-span-6">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Calibrated Unit</span>
+                <span class="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
+                  <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span> Class III
+                </span>
+              </div>
+
+              <div class="my-4 flex justify-center">
+                <svg viewBox="0 0 220 155" class="h-36 w-full max-w-[220px]" aria-label="Precision digital weighing scale illustration">
+                  <!-- Test Weight -->
+                  <rect x="88" y="14" width="44" height="32" rx="4" fill="#172554"/>
+                  <rect x="100" y="6" width="20" height="8" rx="3" fill="#2563EB"/>
+                  <text x="110" y="34" text-anchor="middle" fill="#FFFFFF" font-size="10" font-weight="700">50.00 kg</text>
+                  <!-- Weighing Pan -->
+                  <rect x="44" y="48" width="132" height="10" rx="4" fill="#0D9488"/>
+                  <rect x="98" y="58" width="24" height="14" fill="#94A3B8"/>
+                  <!-- Scale Body -->
+                  <rect x="26" y="72" width="168" height="68" rx="12" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2"/>
+                  <!-- Digital Readout -->
+                  <rect x="44" y="86" width="132" height="32" rx="6" fill="#0F172A"/>
+                  <text x="164" y="107" text-anchor="end" fill="#2DD4BF" font-family="monospace" font-size="16" font-weight="700">50.000 kg</text>
+                  <circle cx="56" cy="102" r="3.5" fill="#10B981"/>
+                  <text x="110" y="131" text-anchor="middle" fill="#64748B" font-size="8" font-weight="600">MPE ±0.05 kg • VERIFIED</text>
+                </svg>
+              </div>
+
+              <div class="border-t border-slate-100 pt-3 text-xs text-slate-500">
+                NIST-traceable tolerance validation recorded at inspection.
+              </div>
+            </div>
+
+            <!-- Verification Certificate & QR Card -->
+            <div class="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 sm:col-span-6">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Official Certificate</span>
+                  <p class="mt-0.5 font-mono text-sm font-bold text-[#172554]">{{ sample_code }}</p>
+                </div>
+                <span class="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-700 ring-1 ring-emerald-600/20">
+                  VALID
+                </span>
+              </div>
+
+              <div class="my-4 flex flex-col items-center rounded-xl border border-slate-100 bg-slate-50 p-3">
+                <div class="rounded-lg bg-white p-2 shadow-xs">
+                  {{ demo_qr_svg|safe }}
+                </div>
+                <span class="mt-2 text-[11px] font-medium text-slate-500">Scan to verify live registry status</span>
+              </div>
+
+              <a href="{% url 'verification:verify_detail' sample_code %}" class="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-slate-100 px-3 py-2 text-xs font-semibold text-[#172554] transition hover:bg-slate-200">
+                Inspect Sample Record
+                <i data-lucide="external-link" class="h-3.5 w-3.5"></i>
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- How It Works -->
+<section id="how-it-works" class="border-b border-slate-200/80 bg-[#F8FAFC] py-16 sm:py-20">
+  <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+    <div class="max-w-2xl">
+      <p class="text-xs font-bold uppercase tracking-widest text-[#2563EB]">End-to-End Workflow</p>
+      <h2 class="mt-2 text-2xl font-bold tracking-tight text-[#172554] sm:text-3xl">How MetraVerify Works</h2>
+      <p class="mt-2 text-sm text-slate-600 sm:text-base">A transparent four-stage workflow connecting equipment owners, regulatory administrators, and field metrology inspectors.</p>
+    </div>
+
+    <div class="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+      <div class="mv-card p-6">
+        <span class="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-sm font-bold text-[#2563EB]">01</span>
+        <h3 class="mt-4 text-base font-bold text-slate-900">Register &amp; Apply</h3>
+        <p class="mt-2 text-sm text-slate-600">Applicants register measuring instruments by serial number and capacity, then submit verification requests online.</p>
+      </div>
+      <div class="mv-card p-6">
+        <span class="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-sm font-bold text-[#172554]">02</span>
+        <h3 class="mt-4 text-base font-bold text-slate-900">Schedule &amp; Assign</h3>
+        <p class="mt-2 text-sm text-slate-600">Authority administrators review requests, verify jurisdictions, and dispatch certified field inspectors.</p>
+      </div>
+      <div class="mv-card p-6">
+        <span class="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-teal-50 text-sm font-bold text-[#0D9488]">03</span>
+        <h3 class="mt-4 text-base font-bold text-slate-900">Field Calibration</h3>
+        <p class="mt-2 text-sm text-slate-600">Inspectors log multi-point reference measurements, auto-check tolerances, and attach photographic seal evidence.</p>
+      </div>
+      <div class="mv-card p-6">
+        <span class="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-sm font-bold text-emerald-700">04</span>
+        <h3 class="mt-4 text-base font-bold text-slate-900">QR Certification</h3>
+        <p class="mt-2 text-sm text-slate-600">Approved instruments receive tamper-evident digital certificates verifiable anytime via unique ID or QR scan.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Instrument Categories (from DB) -->
+<section id="categories" class="border-b border-slate-200/80 bg-white py-16 sm:py-20">
+  <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+    <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+      <div>
+        <p class="text-xs font-bold uppercase tracking-widest text-[#0D9488]">Regulated Scope</p>
+        <h2 class="mt-2 text-2xl font-bold tracking-tight text-[#172554] sm:text-3xl">Supported Instrument Categories</h2>
+      </div>
+      <a href="{% url 'accounts:register' %}" class="text-sm font-semibold text-[#2563EB] hover:underline">Register an instrument &rarr;</a>
+    </div>
+
+    <div class="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+      {% for cat in categories %}
+        <div class="mv-card flex flex-col justify-between p-6 transition hover:border-blue-200 hover:shadow-sm">
+          <div>
+            <div class="flex items-center justify-between">
+              <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-[#172554]/5 text-[#172554]">
+                <i data-lucide="{{ cat.icon_name|default:'scale' }}" class="h-5 w-5"></i>
+              </span>
+              <span class="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600">
+                {{ cat.instrument_count }} registered
+              </span>
+            </div>
+            <h3 class="mt-4 text-base font-bold text-slate-900">{{ cat.name }}</h3>
+            <p class="mt-1.5 text-sm text-slate-600">{{ cat.description }}</p>
+          </div>
+          <div class="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-xs text-slate-500">
+            <span>{{ cat.accuracy_class_info|default:"Standard MPE" }}</span>
+            <span class="font-semibold text-[#0D9488]">{{ cat.default_validity_months }} mo validity</span>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- Features & QR Explanation -->
+<section id="features" class="bg-[#F8FAFC] py-16 sm:py-20">
+  <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+    <div class="grid gap-10 lg:grid-cols-12 lg:items-center">
+      <div class="lg:col-span-7">
+        <p class="text-xs font-bold uppercase tracking-widest text-[#2563EB]">Built for Public Trust</p>
+        <h2 class="mt-2 text-2xl font-bold tracking-tight text-[#172554] sm:text-3xl">Enterprise Compliance &amp; Instant QR Verification</h2>
+        <div class="mt-8 grid gap-5 sm:grid-cols-2">
+          <div class="mv-card p-5">
+            <i data-lucide="file-check-2" class="h-5 w-5 text-[#2563EB]"></i>
+            <h3 class="mt-3 text-sm font-bold text-slate-900">Automated Tolerance Checks</h3>
+            <p class="mt-1 text-xs leading-relaxed text-slate-600">Every test point computes absolute deviation against maximum permissible error in real time.</p>
+          </div>
+          <div class="mv-card p-5">
+            <i data-lucide="history" class="h-5 w-5 text-[#0D9488]"></i>
+            <h3 class="mt-3 text-sm font-bold text-slate-900">Immutable Audit Logs</h3>
+            <p class="mt-1 text-xs leading-relaxed text-slate-600">Every assignment, inspection submission, certificate issuance, and revocation is timestamped and logged.</p>
+          </div>
+          <div class="mv-card p-5">
+            <i data-lucide="camera" class="h-5 w-5 text-[#172554]"></i>
+            <h3 class="mt-3 text-sm font-bold text-slate-900">Photographic Seal Evidence</h3>
+            <p class="mt-1 text-xs leading-relaxed text-slate-600">Inspectors attach photos of physical tamper seals and calibration plates directly to each inspection record.</p>
+          </div>
+          <div class="mv-card p-5">
+            <i data-lucide="bell-ring" class="h-5 w-5 text-amber-600"></i>
+            <h3 class="mt-3 text-sm font-bold text-slate-900">Lifecycle Notifications</h3>
+            <p class="mt-1 text-xs leading-relaxed text-slate-600">Applicants and inspectors receive instant alerts on scheduling, pass/fail results, and certificate expiry.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="lg:col-span-5">
+        <div class="rounded-2xl bg-[#172554] p-7 text-white shadow-lg">
+          <div class="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-teal-300">
+            <i data-lucide="scan-line" class="h-3.5 w-3.5"></i> QR Verification Protocol
+          </div>
+          <h3 class="mt-4 text-xl font-bold">How QR Verification Protects Consumers</h3>
+          <p class="mt-2.5 text-sm leading-relaxed text-blue-100">
+            Every physical verification sticker and PDF certificate carries a cryptographically hashed QR code pointing directly to MetraVerify's live registry.
+          </p>
+          <ul class="mt-5 space-y-3 text-sm text-blue-50">
+            <li class="flex items-start gap-2.5">
+              <i data-lucide="check-circle-2" class="mt-0.5 h-4 w-4 shrink-0 text-teal-400"></i>
+              <span><strong>Valid (Green):</strong> Active certification within calibration period.</span>
+            </li>
+            <li class="flex items-start gap-2.5">
+              <i data-lucide="clock" class="mt-0.5 h-4 w-4 shrink-0 text-amber-400"></i>
+              <span><strong>Expired (Orange):</strong> Validity window elapsed; re-verification required.</span>
+            </li>
+            <li class="flex items-start gap-2.5">
+              <i data-lucide="shield-alert" class="mt-0.5 h-4 w-4 shrink-0 text-rose-400"></i>
+              <span><strong>Revoked (Red):</strong> Withdrawn due to seal tampering or failure.</span>
+            </li>
+          </ul>
+          <div class="mt-6">
+            <a href="{% url 'verification:verify' %}" class="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#0D9488] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-teal-600">
+              <i data-lucide="search" class="h-4 w-4"></i>
+              Open Public Verifier
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

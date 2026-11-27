@@ -1,0 +1,57 @@
+{% extends "layouts/admin_base.html" %}
+
+{% block title %}Platform Settings — MetraVerify Admin{% endblock %}
+
+{% block content %}
+<div class="mx-auto max-w-3xl space-y-6">
+  <div>
+    <h2 class="text-xl font-bold text-slate-900">Authority &amp; System Settings</h2>
+    <p class="text-sm text-slate-500">Configure issuing authority identity, certificate validity defaults, and auto-certification policies.</p>
+  </div>
+
+  <div class="mv-card p-6 sm:p-8">
+    <form method="post" class="space-y-5" novalidate>
+      {% csrf_token %}
+      <div>
+        <label for="{{ form.authority_name.id_for_label }}" class="mv-label">Issuing Authority Name <span class="text-rose-600">*</span></label>
+        {{ form.authority_name }}
+        {% if form.authority_name.errors %}<p class="mt-1 text-xs text-rose-600">{{ form.authority_name.errors|striptags }}</p>{% endif %}
+      </div>
+
+      <div class="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label for="{{ form.authority_code.id_for_label }}" class="mv-label">Authority Code <span class="text-rose-600">*</span></label>
+          {{ form.authority_code }}
+        </div>
+        <div>
+          <label for="{{ form.support_email.id_for_label }}" class="mv-label">Compliance Support Email <span class="text-rose-600">*</span></label>
+          {{ form.support_email }}
+        </div>
+      </div>
+
+      <div class="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label for="{{ form.default_validity_months.id_for_label }}" class="mv-label">Default Certificate Validity (Months) <span class="text-rose-600">*</span></label>
+          {{ form.default_validity_months }}
+        </div>
+        <div>
+          <label for="{{ form.max_allowed_deviation_pct.id_for_label }}" class="mv-label">Max Reference Deviation (%) <span class="text-rose-600">*</span></label>
+          {{ form.max_allowed_deviation_pct }}
+        </div>
+      </div>
+
+      <div class="flex items-start gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
+        <div class="pt-0.5">{{ form.auto_issue_on_pass }}</div>
+        <div>
+          <label for="{{ form.auto_issue_on_pass.id_for_label }}" class="text-sm font-semibold text-slate-900">Auto-issue certificate when inspector records PASS</label>
+          <p class="text-xs text-slate-500">When enabled, passing field inspections automatically generate a valid QR certificate without manual admin step.</p>
+        </div>
+      </div>
+
+      <div class="flex justify-end pt-2">
+        <button type="submit" class="mv-btn-primary px-6 py-2.5">Save Configuration</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

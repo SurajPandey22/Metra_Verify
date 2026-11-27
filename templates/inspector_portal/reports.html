@@ -1,0 +1,50 @@
+{% extends "layouts/inspector_base.html" %}
+
+{% block title %}Inspection Reports — MetraVerify{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+  <div>
+    <h2 class="text-xl font-bold text-slate-900">Inspection Reports</h2>
+    <p class="text-sm text-slate-500">Select a scheduled assignment to record measurements or review recently filed reports.</p>
+  </div>
+
+  <div class="grid gap-6 lg:grid-cols-2">
+    <div class="mv-card p-6">
+      <h3 class="text-base font-bold text-slate-900">Pending Reports</h3>
+      <div class="mt-4 divide-y divide-slate-100">
+        {% for app in pending_apps %}
+          <div class="flex items-center justify-between py-3">
+            <div>
+              <p class="font-mono text-xs font-bold text-[#172554]">{{ app.application_number }}</p>
+              <p class="text-sm font-semibold text-slate-900">{{ app.instrument.name }}</p>
+              <p class="text-xs text-slate-500">Scheduled: {{ app.scheduled_date|date:"M d, Y"|default:"TBA" }}</p>
+            </div>
+            <a href="{% url 'verification:inspector_conduct' app.pk %}" class="mv-btn-primary px-3.5 py-2 text-xs">Start Report</a>
+          </div>
+        {% empty %}
+          <p class="py-6 text-center text-xs text-slate-500">No pending reports.</p>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="mv-card p-6">
+      <h3 class="text-base font-bold text-slate-900">Recently Submitted</h3>
+      <div class="mt-4 divide-y divide-slate-100">
+        {% for insp in recent_reports %}
+          <div class="flex items-center justify-between py-3">
+            <div>
+              <p class="font-mono text-xs font-bold text-slate-700">{{ insp.application.application_number }}</p>
+              <p class="text-sm font-semibold text-slate-900">{{ insp.application.instrument.name }}</p>
+              <p class="text-xs text-slate-500">{{ insp.completed_at|date:"M d, Y H:i" }}</p>
+            </div>
+            {% include "components/status_badge.html" with status=insp.overall_result label=insp.get_overall_result_display %}
+          </div>
+        {% empty %}
+          <p class="py-6 text-center text-xs text-slate-500">No reports submitted yet.</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

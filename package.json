@@ -1,0 +1,18 @@
+{
+  "name": "metraverify",
+  "version": "1.0.0",
+  "description": "MetraVerify - Digital Metrology Verification and Certification Platform",
+  "private": true,
+  "scripts": {
+    "dev:css": "tailwindcss -i ./static/src/input.css -o ./static/css/output.css --watch",
+    "build:css": "tailwindcss -i ./static/src/input.css -o ./static/css/output.css --minify"
+  },
+  "dependencies": {
+    "chart.js": "^4.4.7",
+    "lucide": "^0.475.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "^4.0.0",
+    "tailwindcss": "^4.0.0"
+  }
+}

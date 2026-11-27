@@ -1,0 +1,83 @@
+{% extends "layouts/admin_base.html" %}
+
+{% block title %}Applications — MetraVerify Admin{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+  <div>
+    <h2 class="text-xl font-bold text-slate-900">Verification Applications</h2>
+    <p class="text-sm text-slate-500">Review incoming requests, assign field inspectors, and issue compliance decisions.</p>
+  </div>
+
+  <div class="mv-card overflow-hidden">
+    <form method="get" class="flex flex-col gap-3 border-b border-slate-200 bg-slate-50/70 p-4 sm:flex-row sm:items-center">
+      <div class="relative flex-1">
+        <i data-lucide="search" class="pointer-events-none absolute top-3 left-3.5 h-4 w-4 text-slate-400"></i>
+        <input type="text" name="q" value="{{ q }}" placeholder="Search application #, instrument, serial #, or applicant..." class="mv-input pl-10" />
+      </div>
+      <select name="status" class="mv-select sm:w-52">
+        <option value="">All Statuses</option>
+        {% for code, label in status_choices %}
+          <option value="{{ code }}" {% if status_filter == code %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+      <button type="submit" class="mv-btn-primary px-4 py-2.5">Filter</button>
+    </form>
+
+    <div class="overflow-x-auto">
+      <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
+        <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500">
+          <tr>
+            <th class="px-5 py-3">App #</th>
+            <th class="px-5 py-3">Applicant</th>
+            <th class="px-5 py-3">Instrument</th>
+            <th class="px-5 py-3">Type</th>
+            <th class="px-5 py-3">Inspector</th>
+            <th class="px-5 py-3">Status</th>
+            <th class="px-5 py-3 text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100 bg-white">
+          {% for app in page_obj %}
+            <tr class="hover:bg-slate-50/70">
+              <td class="whitespace-nowrap px-5 py-3.5 font-mono text-xs font-bold text-[#172554]">{{ app.application_number }}</td>
+              <td class="px-5 py-3.5 text-xs text-slate-700">{{ app.applicant.organization_name|default:app.applicant.display_name }}</td>
+              <td class="px-5 py-3.5">
+                <p class="text-xs font-semibold text-slate-900">{{ app.instrument.name }}</p>
+                <p class="text-[11px] font-mono text-slate-500">{{ app.instrument.serial_number }}</p>
+              </td>
+              <td class="whitespace-nowrap px-5 py-3.5 text-xs text-slate-600">{{ app.get_application_type_display }}</td>
+              <td class="whitespace-nowrap px-5 py-3.5 text-xs text-slate-700">
+                {% if app.assigned_inspector %}
+                  {{ app.assigned_inspector.display_name }}
+                {% else %}
+                  <span class="text-slate-400">Unassigned</span>
+                {% endif %}
+              </td>
+              <td class="whitespace-nowrap px-5 py-3.5">
+                {% include "components/status_badge.html" with status=app.status label=app.get_status_display %}
+              </td>
+              <td class="whitespace-nowrap px-5 py-3.5 text-right">
+                <div class="relative inline-block text-left">
+                  <button type="button" data-dropdown-toggle="app-action-{{ app.pk }}" class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+                    Actions <i data-lucide="chevron-down" class="h-3.5 w-3.5"></i>
+                  </button>
+                  <div id="app-action-{{ app.pk }}" data-dropdown-menu class="hidden absolute right-0 z-20 mt-1 w-44 rounded-xl border border-slate-200 bg-white py-1 shadow-lg">
+                    <a href="{% url 'verification:admin_application_detail' app.pk %}" class="block px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50">Open Review &amp; Assign</a>
+                    {% if app.certificate %}
+                      <a href="{% url 'verification:certificate_print' app.certificate.certificate_number %}" class="block px-3.5 py-2 text-xs font-medium text-emerald-700 hover:bg-emerald-50">Print Certificate</a>
+                    {% endif %}
+                  </div>
+                </div>
+              </td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="7" class="px-5 py-10 text-center text-sm text-slate-500">No applications matched your filters.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% include "components/pagination.html" with page_obj=page_obj %}
+  </div>
+</div>
+{% endblock %}

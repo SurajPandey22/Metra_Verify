@@ -1,0 +1,34 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}MetraVerify — Digital Verification &amp; Metrology Portal{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{% static 'css/output.css' %}" />
+  {% block extra_head %}{% endblock %}
+</head>
+<body class="min-h-full bg-[#F8FAFC] text-[#0F172A] antialiased">
+  {% block layout_body %}{% endblock %}
+
+  <!-- Toast Notification Container -->
+  <div id="mv-toast-container" class="pointer-events-none fixed right-4 bottom-4 z-50 flex w-full max-w-sm flex-col gap-2 no-print" aria-live="polite">
+    {% if messages %}
+      {% for message in messages %}
+        {% include "components/alert.html" with message=message auto_dismiss=True %}
+      {% endfor %}
+    {% endif %}
+  </div>
+
+  <!-- Global Confirmation Modal -->
+  {% include "components/modal.html" with modal_id="mv-confirm-modal" modal_title="Confirm Action" confirm_mode=True %}
+
+  <script src="{% static 'vendor/lucide.min.js' %}"></script>
+  <script src="{% static 'vendor/chart.umd.min.js' %}"></script>
+  <script src="{% static 'js/main.js' %}"></script>
+  {% block extra_scripts %}{% endblock %}
+</body>
+</html>

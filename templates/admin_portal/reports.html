@@ -1,0 +1,75 @@
+{% extends "layouts/admin_base.html" %}
+
+{% block title %}Reports &amp; Analytics — MetraVerify Admin{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+  <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+    <div>
+      <h2 class="text-xl font-bold text-slate-900">Compliance Reports &amp; Analytics</h2>
+      <p class="text-sm text-slate-500">Live metrology throughput by instrument category and inspector performance.</p>
+    </div>
+    <a href="{% url 'verification:admin_reports_export' %}" class="mv-btn-primary">
+      <i data-lucide="download" class="h-4 w-4"></i> Export Certificates CSV
+    </a>
+  </div>
+
+  <div class="mv-card p-6">
+    <h3 class="text-base font-bold text-slate-900">Instruments vs. Issued Certificates by Category</h3>
+    <div class="mt-4 h-80">
+      <canvas id="categoryComparisonChart"></canvas>
+    </div>
+  </div>
+  {{ category_chart|json_script:"category-chart-data" }}
+
+  <div class="grid gap-6 lg:grid-cols-2">
+    <div class="mv-card overflow-hidden">
+      <div class="border-b border-slate-100 px-6 py-4">
+        <h3 class="text-base font-bold text-slate-900">Category Breakdown</h3>
+      </div>
+      <table class="min-w-full divide-y divide-slate-200 text-sm">
+        <thead class="bg-slate-50 text-xs font-semibold uppercase text-slate-500">
+          <tr>
+            <th class="px-5 py-3 text-left">Category</th>
+            <th class="px-5 py-3 text-right">Instruments</th>
+            <th class="px-5 py-3 text-right">Certificates</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          {% for cat in category_stats %}
+            <tr>
+              <td class="px-5 py-3 font-medium text-slate-900">{{ cat.name }}</td>
+              <td class="px-5 py-3 text-right font-semibold">{{ cat.instrument_total }}</td>
+              <td class="px-5 py-3 text-right font-semibold text-teal-700">{{ cat.cert_total }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="mv-card overflow-hidden">
+      <div class="border-b border-slate-100 px-6 py-4">
+        <h3 class="text-base font-bold text-slate-900">Inspector Productivity</h3>
+      </div>
+      <table class="min-w-full divide-y divide-slate-200 text-sm">
+        <thead class="bg-slate-50 text-xs font-semibold uppercase text-slate-500">
+          <tr>
+            <th class="px-5 py-3 text-left">Inspector</th>
+            <th class="px-5 py-3 text-left">Jurisdiction</th>
+            <th class="px-5 py-3 text-right">Completed</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          {% for insp in inspector_stats %}
+            <tr>
+              <td class="px-5 py-3 font-medium text-slate-900">{{ insp.display_name }}</td>
+              <td class="px-5 py-3 text-xs text-slate-500">{{ insp.jurisdiction|default:"—" }}</td>
+              <td class="px-5 py-3 text-right font-bold text-[#172554]">{{ insp.completed }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

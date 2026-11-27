@@ -1,0 +1,134 @@
+{% extends "layouts/admin_base.html" %}
+
+{% block title %}Admin Dashboard — MetraVerify{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+  <!-- Welcome Section -->
+  <div class="flex flex-col justify-between gap-4 rounded-2xl bg-[#172554] p-6 text-white shadow-sm sm:flex-row sm:items-center">
+    <div>
+      <p class="text-xs font-semibold uppercase tracking-widest text-teal-300">Authority Control Center</p>
+      <h2 class="mt-1 text-2xl font-bold">Welcome back, {{ request.user.display_name }}</h2>
+      <p class="mt-1 text-sm text-blue-100">Monitor verification requests, field inspection throughput, and certificate compliance across all jurisdictions.</p>
+    </div>
+    <div class="flex flex-wrap gap-2.5">
+      <a href="{% url 'verification:admin_applications' %}" class="inline-flex items-center gap-2 rounded-xl bg-[#2563EB] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-blue-500">
+        <i data-lucide="file-text" class="h-4 w-4"></i> Review Applications
+      </a>
+      <a href="{% url 'verification:admin_reports_export' %}" class="inline-flex items-center gap-2 rounded-xl bg-white/10 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-white/20">
+        <i data-lucide="download" class="h-4 w-4"></i> Export CSV
+      </a>
+    </div>
+  </div>
+
+  <!-- 6 KPI Cards -->
+  <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+    {% include "components/stat_card.html" with title="Total Applicants" value=stats.total_applicants icon="users" tone="navy" subtitle="Registered business & lab entities" href=request.path|add:"applicants/" %}
+    {% include "components/stat_card.html" with title="Total Instruments" value=stats.total_instruments icon="scale" tone="blue" subtitle="Tracked metrology equipment" href=request.path|add:"instruments/" %}
+    {% include "components/stat_card.html" with title="Pending Applications" value=stats.pending_applications icon="clock" tone="amber" subtitle="Awaiting review or scheduling" href=request.path|add:"applications/?status=PENDING" %}
+    {% include "components/stat_card.html" with title="Completed Inspections" value=stats.completed_inspections icon="clipboard-check" tone="teal" subtitle="Field calibration reports filed" href=request.path|add:"inspections/" %}
+    {% include "components/stat_card.html" with title="Certificates Issued" value=stats.certificates_issued icon="award" tone="emerald" subtitle="Digital QR certificates generated" href=request.path|add:"certificates/" %}
+    {% include "components/stat_card.html" with title="Expired Certificates" value=stats.expired_certificates icon="alert-triangle" tone="rose" subtitle="Requires periodic re-verification" href=request.path|add:"certificates/?status=EXPIRED" %}
+  </div>
+
+  <!-- Charts Row -->
+  <div class="grid gap-6 lg:grid-cols-12">
+    <div class="mv-card p-6 lg:col-span-8">
+      <div class="mb-4 flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold text-slate-900">Monthly Applications</h3>
+          <p class="text-xs text-slate-500">Application volume submitted over recent months</p>
+        </div>
+        <span class="rounded-lg bg-blue-50 px-2.5 py-1 text-xs font-semibold text-[#2563EB]">Live DB Data</span>
+      </div>
+      <div class="h-72">
+        <canvas id="monthlyApplicationsChart"></canvas>
+      </div>
+    </div>
+
+    <div class="mv-card p-6 lg:col-span-4">
+      <div class="mb-4">
+        <h3 class="text-base font-bold text-slate-900">Application Status</h3>
+        <p class="text-xs text-slate-500">Current workflow stage breakdown</p>
+      </div>
+      <div class="h-72">
+        <canvas id="applicationStatusChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  {{ monthly_chart|json_script:"monthly-chart-data" }}
+  {{ status_chart|json_script:"status-chart-data" }}
+
+  <!-- Recent Applications + Recent Activities -->
+  <div class="grid gap-6 lg:grid-cols-12">
+    <div class="mv-card overflow-hidden lg:col-span-8">
+      <div class="flex items-center justify-between border-b border-slate-100 px-6 py-4">
+        <div>
+          <h3 class="text-base font-bold text-slate-900">Recent Applications</h3>
+          <p class="text-xs text-slate-500">Latest verification submissions</p>
+        </div>
+        <a href="{% url 'verification:admin_applications' %}" class="text-xs font-semibold text-[#2563EB] hover:underline">View all &rarr;</a>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-slate-200 text-left text-sm">
+          <thead class="bg-slate-50 text-xs font-semibold uppercase tracking-wider text-slate-500">
+            <tr>
+              <th class="px-5 py-3">Application</th>
+              <th class="px-5 py-3">Applicant</th>
+              <th class="px-5 py-3">Instrument</th>
+              <th class="px-5 py-3">Status</th>
+              <th class="px-5 py-3 text-right">Action</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100 bg-white">
+            {% for app in recent_applications %}
+              <tr class="hover:bg-slate-50/70">
+                <td class="whitespace-nowrap px-5 py-3.5 font-mono text-xs font-bold text-[#172554]">{{ app.application_number }}</td>
+                <td class="px-5 py-3.5 text-xs text-slate-700">{{ app.applicant.organization_name|default:app.applicant.display_name }}</td>
+                <td class="px-5 py-3.5">
+                  <p class="text-xs font-semibold text-slate-900">{{ app.instrument.name }}</p>
+                  <p class="text-[11px] text-slate-500">{{ app.instrument.serial_number }}</p>
+                </td>
+                <td class="whitespace-nowrap px-5 py-3.5">
+                  {% include "components/status_badge.html" with status=app.status label=app.get_status_display %}
+                </td>
+                <td class="whitespace-nowrap px-5 py-3.5 text-right">
+                  <a href="{% url 'verification:admin_application_detail' app.pk %}" class="rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100">Manage</a>
+                </td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="5" class="px-5 py-8 text-center text-xs text-slate-500">No applications recorded yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Recent Activities -->
+    <div class="mv-card p-6 lg:col-span-4">
+      <div class="mb-4 flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900">Recent Activities</h3>
+        <a href="{% url 'verification:admin_audit_logs' %}" class="text-xs font-semibold text-[#2563EB] hover:underline">Audit log</a>
+      </div>
+      <div class="space-y-4">
+        {% for log in recent_activities %}
+          <div class="flex items-start gap-3">
+            <span class="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-[#172554]">
+              <i data-lucide="activity" class="h-3.5 w-3.5"></i>
+            </span>
+            <div class="min-w-0 flex-1">
+              <p class="text-xs font-semibold text-slate-900">{{ log.action|title }} • {{ log.target_id }}</p>
+              <p class="mt-0.5 text-xs text-slate-600">{{ log.details }}</p>
+              <p class="mt-1 text-[11px] text-slate-400">{{ log.actor_label }} &middot; {{ log.created_at|timesince }} ago</p>
+            </div>
+          </div>
+        {% empty %}
+          <p class="text-xs text-slate-500">No audit activity yet.</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

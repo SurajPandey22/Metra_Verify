@@ -1,0 +1,216 @@
+{% extends "layouts/public_base.html" %}
+
+{% block title %}Verify Certificate — MetraVerify{% endblock %}
+
+{% block content %}
+<section class="min-h-[calc(100vh-9rem)] bg-white py-12 sm:py-16">
+  <div class="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
+    <div class="text-center">
+      <div class="mx-auto inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-[#172554]/5 text-[#172554]">
+        <i data-lucide="shield-check" class="h-6 w-6 text-[#0D9488]"></i>
+      </div>
+      <h1 class="mt-4 text-3xl font-extrabold tracking-tight text-[#172554]">Public Certificate Verification</h1>
+      <p class="mt-2 text-sm text-slate-600 sm:text-base">
+        Enter a MetraVerify certificate ID (e.g. <span class="font-mono font-semibold text-slate-800">MV-2026-000001</span>) or scan a certificate QR code.
+      </p>
+    </div>
+
+    <!-- Centered Verification Card -->
+    <div class="mt-8 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+      <form id="mv-verify-form" method="get" action="{% url 'verification:verify' %}" class="space-y-4">
+        <label for="mv-verify-input" class="mv-label">Certificate Number <span class="text-rose-600">*</span></label>
+        <div class="flex flex-col gap-3 sm:flex-row">
+          <div class="relative flex-1">
+            <i data-lucide="search" class="pointer-events-none absolute top-3 left-3.5 h-4 w-4 text-slate-400"></i>
+            <input
+              id="mv-verify-input"
+              type="text"
+              name="q"
+              value="{{ query }}"
+              required
+              placeholder="Enter Certificate ID (e.g. MV-2026-000001)"
+              class="mv-input pl-10 font-mono uppercase"
+            />
+          </div>
+          <button type="submit" class="mv-btn-primary px-6 py-2.5">
+            <i data-lucide="check-circle" class="h-4 w-4"></i>
+            Verify
+          </button>
+        </div>
+      </form>
+
+      <!-- Quick Test Links & QR Camera Scanner -->
+      <div class="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
+        <div class="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+          <span>Quick lookup:</span>
+          <a href="{% url 'verification:verify_detail' 'MV-2026-000001' %}" class="rounded-lg bg-emerald-50 px-2 py-1 font-mono font-semibold text-emerald-700 hover:bg-emerald-100">MV-2026-000001</a>
+          <a href="{% url 'verification:verify_detail' 'MV-2026-000002' %}" class="rounded-lg bg-amber-50 px-2 py-1 font-mono font-semibold text-amber-700 hover:bg-amber-100">MV-2026-000002</a>
+          <a href="{% url 'verification:verify_detail' 'MV-2026-000003' %}" class="rounded-lg bg-rose-50 px-2 py-1 font-mono font-semibold text-rose-700 hover:bg-rose-100">MV-2026-000003</a>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="mv-qr-start" type="button" class="mv-btn-secondary px-3 py-1.5 text-xs">
+            <i data-lucide="camera" class="h-3.5 w-3.5 text-[#0D9488]"></i>
+            Scan QR Code
+          </button>
+          <button id="mv-qr-stop" type="button" class="hidden rounded-xl border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700">
+            Stop Camera
+          </button>
+        </div>
+      </div>
+
+      <!-- Camera Viewport & QR Instructions -->
+      <div class="mt-4 rounded-xl border border-slate-100 bg-slate-50 p-4">
+        <video id="mv-qr-video" class="mb-3 hidden w-full max-h-64 rounded-xl bg-slate-900 object-cover" playsinline muted></video>
+        <div class="flex items-start gap-3">
+          <i data-lucide="qr-code" class="mt-0.5 h-5 w-5 shrink-0 text-[#172554]"></i>
+          <div class="text-xs text-slate-600">
+            <p class="font-semibold text-slate-800">QR Scan Instructions</p>
+            <p id="mv-qr-status" class="mt-0.5">
+              Click <strong>Scan QR Code</strong> and allow browser camera access, or scan the printed sticker QR with your smartphone camera to open the live verification URL directly.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Verification Result Display -->
+    {% if searched %}
+      <div class="mt-8 overflow-hidden rounded-2xl border
+        {% if effective_status == 'VALID' %}border-emerald-200 bg-white
+        {% elif effective_status == 'EXPIRED' %}border-orange-200 bg-white
+        {% elif effective_status == 'REVOKED' %}border-rose-200 bg-white
+        {% else %}border-slate-200 bg-white{% endif %} shadow-sm">
+
+        <!-- Status Banner -->
+        <div class="flex flex-wrap items-center justify-between gap-4 px-6 py-5
+          {% if effective_status == 'VALID' %}bg-emerald-50 border-b border-emerald-200
+          {% elif effective_status == 'EXPIRED' %}bg-orange-50 border-b border-orange-200
+          {% elif effective_status == 'REVOKED' %}bg-rose-50 border-b border-rose-200
+          {% else %}bg-slate-100 border-b border-slate-200{% endif %}">
+          <div class="flex items-center gap-3">
+            {% if effective_status == 'VALID' %}
+              <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-600 text-white">
+                <i data-lucide="shield-check" class="h-6 w-6"></i>
+              </span>
+              <div>
+                <p class="text-xs font-bold uppercase tracking-wider text-emerald-700">Verification Status</p>
+                <p class="text-xl font-extrabold text-emerald-900">VALID CERTIFICATE</p>
+              </div>
+            {% elif effective_status == 'EXPIRED' %}
+              <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-orange-500 text-white">
+                <i data-lucide="clock-alert" class="h-6 w-6"></i>
+              </span>
+              <div>
+                <p class="text-xs font-bold uppercase tracking-wider text-orange-700">Verification Status</p>
+                <p class="text-xl font-extrabold text-orange-900">EXPIRED CERTIFICATE</p>
+              </div>
+            {% elif effective_status == 'REVOKED' %}
+              <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-rose-600 text-white">
+                <i data-lucide="shield-x" class="h-6 w-6"></i>
+              </span>
+              <div>
+                <p class="text-xs font-bold uppercase tracking-wider text-rose-700">Verification Status</p>
+                <p class="text-xl font-extrabold text-rose-900">REVOKED CERTIFICATE</p>
+              </div>
+            {% else %}
+              <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-slate-500 text-white">
+                <i data-lucide="help-circle" class="h-6 w-6"></i>
+              </span>
+              <div>
+                <p class="text-xs font-bold uppercase tracking-wider text-slate-600">Verification Status</p>
+                <p class="text-xl font-extrabold text-slate-800">NOT FOUND</p>
+              </div>
+            {% endif %}
+          </div>
+
+          {% if certificate %}
+            <span class="rounded-xl bg-white px-3.5 py-2 font-mono text-sm font-bold text-[#172554] shadow-xs ring-1 ring-slate-200">
+              {{ certificate.certificate_number }}
+            </span>
+          {% endif %}
+        </div>
+
+        {% if certificate %}
+          <div class="grid gap-6 p-6 sm:grid-cols-12">
+            <div class="space-y-5 sm:col-span-8">
+              <div>
+                <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Certified Instrument Details</h2>
+                <dl class="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2 text-sm">
+                  <div>
+                    <dt class="text-xs text-slate-500">Instrument Name</dt>
+                    <dd class="font-semibold text-slate-900">{{ certificate.instrument.name }}</dd>
+                  </div>
+                  <div>
+                    <dt class="text-xs text-slate-500">Serial Number</dt>
+                    <dd class="font-mono font-semibold text-slate-900">{{ certificate.instrument.serial_number }}</dd>
+                  </div>
+                  <div>
+                    <dt class="text-xs text-slate-500">Category</dt>
+                    <dd class="font-medium text-slate-800">{{ certificate.instrument.category.name }}</dd>
+                  </div>
+                  <div>
+                    <dt class="text-xs text-slate-500">Manufacturer / Model</dt>
+                    <dd class="font-medium text-slate-800">{{ certificate.instrument.manufacturer }} {{ certificate.instrument.model_number }}</dd>
+                  </div>
+                  <div>
+                    <dt class="text-xs text-slate-500">Capacity &amp; Accuracy</dt>
+                    <dd class="font-medium text-slate-800">{{ certificate.instrument.capacity_range }} ({{ certificate.instrument.accuracy_class }})</dd>
+                  </div>
+                  <div>
+                    <dt class="text-xs text-slate-500">Registered Owner</dt>
+                    <dd class="font-medium text-slate-800">{{ certificate.instrument.owner.organization_name|default:certificate.instrument.owner.display_name }}</dd>
+                  </div>
+                </dl>
+              </div>
+
+              <div class="border-t border-slate-100 pt-4">
+                <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Certificate Metadata</h2>
+                <dl class="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2 text-sm">
+                  <div>
+                    <dt class="text-xs text-slate-500">Certificate Number</dt>
+                    <dd class="font-mono font-semibold text-slate-900">{{ certificate.certificate_number }}</dd>
+                  </div>
+                  <div>
+                    <dt class="text-xs text-slate-500">Issuing Authority</dt>
+                    <dd class="font-medium text-slate-800">{{ certificate.issuing_authority }}</dd>
+                  </div>
+                  <div>
+                    <dt class="text-xs text-slate-500">Issue Date</dt>
+                    <dd class="font-semibold text-slate-900">{{ certificate.issue_date|date:"M d, Y" }}</dd>
+                  </div>
+                  <div>
+                    <dt class="text-xs text-slate-500">Expiry Date</dt>
+                    <dd class="font-semibold {% if effective_status == 'EXPIRED' %}text-orange-600{% else %}text-slate-900{% endif %}">
+                      {{ certificate.expiry_date|date:"M d, Y" }}
+                    </dd>
+                  </div>
+                </dl>
+                {% if effective_status == 'REVOKED' and certificate.revocation_reason %}
+                  <div class="mt-4 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">
+                    <strong>Revocation Notice:</strong> {{ certificate.revocation_reason }}
+                  </div>
+                {% endif %}
+              </div>
+            </div>
+
+            <div class="flex flex-col items-center justify-center rounded-xl border border-slate-200 bg-slate-50 p-4 sm:col-span-4">
+              <div class="rounded-xl bg-white p-2.5 shadow-xs">
+                {{ qr_svg|safe }}
+              </div>
+              <p class="mt-3 text-center text-[11px] font-medium text-slate-500">Digital Hash</p>
+              <p class="mt-0.5 break-all text-center font-mono text-[11px] font-semibold text-slate-700">{{ certificate.verification_hash }}</p>
+            </div>
+          </div>
+        {% else %}
+          <div class="p-6 text-center">
+            <p class="text-sm text-slate-600">
+              No certificate matching <span class="font-mono font-semibold text-slate-900">{{ query }}</span> exists in the MetraVerify registry.
+              Verify the spelling or contact the issuing authority.
+            </p>
+          </div>
+        {% endif %}
+      </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% load metra_tags %}
+
+{% block layout_body %}
+{% get_sidebar_items "admin" as sidebar_items %}
+<div class="flex min-h-screen bg-[#F8FAFC]">
+  {% include "components/sidebar.html" with sidebar_items=sidebar_items sidebar_portal_label="Admin Authority" %}
+  <div class="flex min-w-0 flex-1 flex-col">
+    {% include "components/navbar.html" with portal_mode=True %}
+    <main class="flex-1 p-4 sm:p-6 lg:p-8">
+      {% block content %}{% endblock %}
+    </main>
+    {% include "components/footer.html" %}
+  </div>
+</div>
+{% endblock %}
