@@ -1,14 +1,35 @@
-"""Django settings for MetraVerify."""
 
+"""
+Django settings for MetraVerify.
+"""
+
+import os
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-SECRET_KEY = "django-insecure-metraverify-dev-key-change-in-production"
 
-DEBUG = True
+# --------------------------------------------------
+# SECURITY SETTINGS
+# --------------------------------------------------
 
-ALLOWED_HOSTS = ["*"]
+SECRET_KEY = os.environ.get(
+    "SECRET_KEY",
+    "django-insecure-local-development-key"
+)
+
+DEBUG = os.environ.get("DEBUG", "False").lower() == "true"
+
+ALLOWED_HOSTS = [
+    "localhost",
+    "127.0.0.1",
+    ".vercel.app",
+]
+
+
+# --------------------------------------------------
+# APPLICATIONS
+# --------------------------------------------------
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -17,9 +38,16 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+
+    # Custom applications
     "accounts",
     "verification",
 ]
+
+
+# --------------------------------------------------
+# MIDDLEWARE
+# --------------------------------------------------
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
@@ -31,7 +59,17 @@ MIDDLEWARE = [
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
+
+# --------------------------------------------------
+# URL CONFIGURATION
+# --------------------------------------------------
+
 ROOT_URLCONF = "metraverify.urls"
+
+
+# --------------------------------------------------
+# TEMPLATES
+# --------------------------------------------------
 
 TEMPLATES = [
     {
@@ -49,8 +87,18 @@ TEMPLATES = [
     },
 ]
 
+
+# --------------------------------------------------
+# WSGI / ASGI
+# --------------------------------------------------
+
 WSGI_APPLICATION = "metraverify.wsgi.application"
 ASGI_APPLICATION = "metraverify.asgi.application"
+
+
+# --------------------------------------------------
+# DATABASE CONFIGURATION
+# --------------------------------------------------
 
 DATABASES = {
     "default": {
@@ -59,29 +107,82 @@ DATABASES = {
     }
 }
 
+
+# --------------------------------------------------
+# CUSTOM USER MODEL
+# --------------------------------------------------
+
 AUTH_USER_MODEL = "accounts.User"
 
+
+# --------------------------------------------------
+# PASSWORD VALIDATION
+# --------------------------------------------------
+
 AUTH_PASSWORD_VALIDATORS = [
-    {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
-    {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
-    {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
-    {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
+    {
+        "NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator",
+    },
+    {
+        "NAME": "django.contrib.auth.password_validation.MinimumLengthValidator",
+    },
+    {
+        "NAME": "django.contrib.auth.password_validation.CommonPasswordValidator",
+    },
+    {
+        "NAME": "django.contrib.auth.password_validation.NumericPasswordValidator",
+    },
 ]
 
+
+# --------------------------------------------------
+# INTERNATIONALIZATION
+# --------------------------------------------------
+
 LANGUAGE_CODE = "en-us"
-TIME_ZONE = "UTC"
+
+TIME_ZONE = "Asia/Kolkata"
+
 USE_I18N = True
+
 USE_TZ = True
 
+
+# --------------------------------------------------
+# STATIC FILES (CSS, JAVASCRIPT, IMAGES)
+# --------------------------------------------------
+
 STATIC_URL = "/static/"
-STATICFILES_DIRS = [BASE_DIR / "static"]
+
+STATICFILES_DIRS = [
+    BASE_DIR / "static",
+]
+
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
+
+# --------------------------------------------------
+# MEDIA FILES (UPLOADED FILES / QR RELATED FILES)
+# --------------------------------------------------
+
 MEDIA_URL = "/media/"
+
 MEDIA_ROOT = BASE_DIR / "media"
 
+
+# --------------------------------------------------
+# AUTHENTICATION REDIRECTS
+# --------------------------------------------------
+
 LOGIN_URL = "accounts:login"
+
 LOGIN_REDIRECT_URL = "verification:dashboard_redirect"
+
 LOGOUT_REDIRECT_URL = "verification:landing"
+
+
+# --------------------------------------------------
+# DEFAULT PRIMARY KEY
+# --------------------------------------------------
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
